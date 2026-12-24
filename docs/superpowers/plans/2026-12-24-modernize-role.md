@@ -57,12 +57,16 @@ each by hand.
   `color.ui: auto`, `url "https://github.com/"` with `insteadOf: "git@github.com:"`, and the user `alice`
   (group `alice`) with `user.email: alice@example.org`. `tests/apply.sh`:
   - starts the image with `sleep infinity` and removes the container on exit;
-  - runs the playbook with the connection `community.docker.docker`, `ANSIBLE_PIPELINING=true`,
+  - prepares it: `apt-get update` and `python3` on `apt` systems, `python3` where it is missing on `dnf`
+    systems, and the user `alice` with a home directory;
+  - runs the playbook, stderr included in the captured output, with the connection `community.docker.docker`, `ANSIBLE_PIPELINING=true`,
     `ansible_become=false` (the images have no `sudo`) and `tests/vars.yml`;
   - reads the versions on offer from `apt-cache madison git` or `dnf repoquery git`, sorted by version, and
     fails when there are none;
   - removes git with `apt-get purge` or `dnf remove`;
-  - runs the spec's seven cases in order; cases 2, 3, 5, 6 and 7 use `--tags package`;
+  - fails every run, case 7 included, whose output holds `DEPRECATION WARNING`;
+  - runs the spec's seven cases in order; cases 2, 3, 5, 6 and 7 use `--tags package`, and case 3 also
+    sets `git_pkg_state=latest`, because a given version overrides the state;
   - in case 7 requires `git=0.0.0-0` or `git-0.0.0-0` in the failed run's output;
   - prints a `FAIL` line for every way it can fail after the container has started, a failed lookup
     included.
@@ -71,9 +75,14 @@ each by hand.
 - [ ] **Step 3: repair the role** as the spec's Design section says, file by file.
 - [ ] **Step 4: see it pass.** `shellcheck tests/apply.sh` prints nothing. Run `tests/apply.sh` on the five
   images in parallel. Expected: `PASS` five times.
+  Then break a copy of the role outside the repository in four ways, one at a time, on `ubuntu:24.04`:
+  `ansible_os_family` in one condition, the version tasks skipped when the state is `latest`, `installed`
+  skipped, and `installed` treated as `latest`. Expected: `FAIL` each time, the first for a deprecation
+  warning.
 - [ ] **Step 5: syntax and lint.** `ansible-playbook --inventory tests/inventory --syntax-check
   tests/test.yml` exits 0 without `DEPRECATION WARNING`, and `ansible-lint --strict` reports 0 failures and
-  0 warnings.
+  0 warnings. `rg '^git_pkg_state: present$' defaults/main.yml` finds the new default, which no run can
+  tell from the old one.
 - [ ] **Step 6: check the review focus by hand** in one `debian:13` container (1, 3 and 4) and with
   `--list-tasks --tags configuration` (2). Expected: as listed there. For 3 the run fails, with `apt` naming
   `git=2.43`.
@@ -89,12 +98,13 @@ each by hand.
 - [ ] **Step 1: write it.** Name `CI`, on `pull_request`, `permissions: contents: read`, and `bash` as the
   default shell, because only then does GitHub set `pipefail`. Both jobs run on `ubuntu-24.04`, check out
   with `persist-credentials: false`, set up Python 3.13 and install `tests/requirements.txt`.
-  - `lint`: the syntax check, with its output also in `$RUNNER_TEMP/syntax.log`; the step fails when that
-    file holds `DEPRECATION WARNING`. Then `ansible-lint --strict`.
+  - `lint`: the syntax check, with its stdout and stderr (`2>&1`) also in `$RUNNER_TEMP/syntax.log`; the
+    step fails when that file holds `DEPRECATION WARNING`. Then `ansible-lint --strict`.
   - `apply`: a matrix over the five images with `fail-fast: false`, running `tests/apply.sh` on the image.
 - [ ] **Step 2: check it.** `ansible-lint --strict` still reports 0 failures (it reads the workflow too). Run
   the syntax step's script locally with `bash --noprofile --norc -eo pipefail`, three times: as it is
-  (exit 0), with a `DEPRECATION WARNING` line added to its output (exit 1), and with a playbook that does not
+  (exit 0), with an `ansible-playbook` in front of the real one that also
+  prints a `[DEPRECATION WARNING]` line on stderr (exit 1), and with a playbook that does not
   parse (exit not 0).
 - [ ] **Step 3: commit**, "Check the role on every pull request". The real run is the one on the PR.
 
@@ -120,5 +130,8 @@ each by hand.
 
 - [ ] The five container runs, the syntax check and the linter once more on the last code commit.
 - [ ] `change-facts origin/master...HEAD` against the spec's size; `sp-architect` reviews the whole branch.
-- [ ] Set the spec and this plan to `Implemented` once the PR's URL is known, and Codex's pre-merge review
-  covers the full range that is on the PR.
+- [ ] Codex's pre-merge review of the full range, then the PR.
+- [ ] Once the PR's URL is known, one commit sets the spec and this plan to `Implemented` with that URL. A
+  fresh Codex review covers the full range with it.
+- [ ] `gh pr checks` on that last commit: the `lint` job and all five `apply` jobs passed. A failure is fixed
+  and reviewed again. The only exceptions are the spec's decisions 3 and 4, named in the PR.
