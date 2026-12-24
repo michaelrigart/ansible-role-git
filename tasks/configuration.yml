@@ -1,16 +1,15 @@
 ---
-
-- name: set global gitconfig
-  template:
+- name: Set global gitconfig
+  ansible.builtin.template:
     src: global_gitconfig.j2
     dest: /etc/gitconfig
-    mode: 0644
+    mode: "0644"
 
-- name: set users gitconfig
-  template:
+- name: Set users gitconfig
+  ansible.builtin.template:
     src: user_gitconfig.j2
-    dest: '/home/{{ item.username }}/.gitconfig'
-    owner: '{{ item.username }}'
-    group: '{{ item.group }}'
-    mode: 0644
-  with_items: '{{ git_users }}'
+    dest: /home/{{ item.username }}/.gitconfig
+    owner: "{{ item.username }}"
+    group: "{{ item.group }}"
+    mode: "0644"
+  with_items: "{{ git_users }}"

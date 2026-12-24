@@ -21,6 +21,6 @@
 #         user: michaelrigart
 
 git_pkg_version:
-git_pkg_state: installed
+git_pkg_state: present
 git_config: {}
 git_users: []
