@@ -65,8 +65,8 @@ Checked on 2026-12-24 in containers with ansible-core 2.21.7.
 - `apt` no longer accepts `state: installed`, which is the role's default.
 - `git_pkg_version` never worked on EL: `git=<version>` is not a package there, `git-<version>` is.
 - `ansible_os_family` works but is deprecated and goes in ansible-core 2.24.
-- `ansible-lint` and the syntax check do not see the second and third fault. A copy of the role with both
-  put back passed the two checks.
+- `ansible-lint` and the syntax check do not see the second and third fault. A copy of the role with
+  both put back passed the two checks.
 - `tests/test.yml` names the role `../../ansible-role-git`. In a checkout with another folder name that
   is another copy of the role, or none.
 - There is no CI.
@@ -79,7 +79,7 @@ Checked on 2026-12-24 in containers with ansible-core 2.21.7.
   `configuration` as today. Not `include_tasks`: the tag would then apply to the include alone, and
   `--tags package` would run nothing in the file.
 - `tasks/package.yml`: the same four tasks.
-  - `ansible.builtin.apt`, and `ansible.builtin.dnf` in place of `yum`.
+  - `ansible.builtin.apt`, and `ansible.builtin.dnf` in place of `yum`, which is now only a redirect to it.
   - Conditions use `ansible_facts['os_family']` and `git_pkg_version is truthy` / `is falsy`, which
     accept an omitted, empty or null version as before.
   - `apt` gets `present` when `git_pkg_state` is `installed`; any other value passes unchanged. `dnf`
@@ -109,7 +109,7 @@ changes below.
 |---|---|
 | ansible-core 2.21 is the oldest version tested and named; Ansible 2.2 no longer works | `include:` removed |
 | The default of `git_pkg_state` is `present`; `installed` still works and means the same | `apt` |
-| EL needs `dnf`, so EL 7 and older no longer work | `yum` module removed |
+| Systems with a Python older than 3.9 no longer work: EL 8, Debian 10, Ubuntu 20.04 and older | ansible-core 2.21 |
 | `git_pkg_version` works on EL and Fedora, as `<version>` or `<version>-<release>` | it never did |
 | Task names start with a capital letter | `ansible-lint` |
 
@@ -139,7 +139,7 @@ In the scratch version all six pass on the five images. Putting back `iteritems(
 
 ## Risks
 
-- **People on old Ansible or EL 7 who install from `master`** break at the merge. The README says so,
+- **People on old Ansible or an old system who install from `master`** break at the merge. The README says so,
   and the last commit before the change stays available by its id.
 - **ansible-core's own notice.** With the newest `cryptography`, Python prints a
   `CryptographyDeprecationWarning` from ansible-core's code. It is not about the role and not in
