@@ -59,8 +59,9 @@ each by hand.
   - starts the image with `sleep infinity` and removes the container on exit;
   - prepares it: `apt-get update` and `python3` on `apt` systems, `python3` where it is missing on `dnf`
     systems, and the user `alice` with a home directory;
-  - runs the playbook, stderr included in the captured output, with the connection `community.docker.docker`, `ANSIBLE_PIPELINING=true`,
-    `ansible_become=false` (the images have no `sudo`) and `tests/vars.yml`;
+  - runs the playbook, stderr included in the captured output, with the connection
+    `community.docker.docker`, `ANSIBLE_PIPELINING=true`, `ansible_become=false` (the images have no
+    `sudo`) and `tests/vars.yml`;
   - reads the versions on offer from `apt-cache madison git` or `dnf repoquery git`, sorted by version, and
     fails when there are none;
   - removes git with `apt-get purge` or `dnf remove`;
@@ -103,9 +104,8 @@ each by hand.
   - `apply`: a matrix over the five images with `fail-fast: false`, running `tests/apply.sh` on the image.
 - [ ] **Step 2: check it.** `ansible-lint --strict` still reports 0 failures (it reads the workflow too). Run
   the syntax step's script locally with `bash --noprofile --norc -eo pipefail`, three times: as it is
-  (exit 0), with an `ansible-playbook` in front of the real one that also
-  prints a `[DEPRECATION WARNING]` line on stderr (exit 1), and with a playbook that does not
-  parse (exit not 0).
+  (exit 0), with an `ansible-playbook` in front of the real one that also prints a
+  `[DEPRECATION WARNING]` line on stderr (exit 1), and with a playbook that does not parse (exit not 0).
 - [ ] **Step 3: commit**, "Check the role on every pull request". The real run is the one on the PR.
 
 ### Task 3: the README
