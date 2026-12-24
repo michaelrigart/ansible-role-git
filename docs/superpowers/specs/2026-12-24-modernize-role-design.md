@@ -2,7 +2,7 @@
 
 **Status:** In progress
 **Sign-off:** pending
-**Size:** about 210 lines of non-test code (added plus deleted), plus about 130 lines of tests. It rests
+**Size:** about 210 lines of non-test code (added plus deleted), plus about 110 lines of tests. It rests
 on a scratch version of the role that passes the linter and the test script below, and one workflow of
 about 50 lines.
 
@@ -82,15 +82,15 @@ Checked on 2026-12-24 in containers with ansible-core 2.21.7.
   `configuration` as today. Not `include_tasks`: the tag would then apply to the include alone, and
   `--tags package` would run nothing in the file.
 - `tasks/package.yml`: the same four tasks.
-  - `ansible.builtin.apt`, and `ansible.builtin.dnf` in place of `yum`, which is now only a redirect to it.
+  - `ansible.builtin.apt`, and `ansible.builtin.dnf` in place of `yum`, now only a redirect to it.
   - Conditions use `ansible_facts['os_family']` and `git_pkg_version is truthy` / `is falsy`, which
     accept an omitted, empty or null version as before.
   - `apt` gets `present` when `git_pkg_state` is `installed`; any other value passes unchanged. `dnf`
     still accepts `installed` itself.
   - The EL task asks for `git-{{ git_pkg_version }}` with `allow_downgrade: true`. Without it `dnf`
     reports success and leaves a newer git in place. `apt` refuses a downgrade with an error, as today.
-- `tasks/configuration.yml`: `ansible.builtin.template`, mode `"0644"`, and `loop` over
-  `git_users | flatten(levels=1)`, because `with_items` also accepted a list of lists.
+- `tasks/configuration.yml`: `ansible.builtin.template`, mode `"0644"`. `with_items` stays: it is not
+  deprecated, the linter accepts it, and it keeps taking the same `git_users` lists.
 - `templates/*.j2`: `items()` in place of `iteritems()`; the rendered files stay the same.
 - `defaults/main.yml`: `git_pkg_state: present`. Michael chose this on 2026-12-24; the `apt` translation
   above would also allow the old default.
@@ -122,39 +122,43 @@ changes below.
 ## Tests
 
 `tests/test.yml` applies the role from the checkout it sits in. `tests/apply.sh <image>` starts a
-container, installs Python, creates two users, and applies the role with `tests/vars.yml`: a global
-section, a `[url "…"]` section, one user, and one user in a nested list. It asks the package manager
-which git versions it offers. Every run fails on a `DEPRECATION WARNING`. Cases, in this order:
+container, installs Python, creates a user, and applies the role with `tests/vars.yml`: a global
+section, a `[url "…"]` section and one user. It asks the package manager which git versions it offers.
+Every run fails on a `DEPRECATION WARNING`. Cases, in this order:
 
 1. The defaults on a system without git install the newest version offered. `git config` reads back the
-   global value, the `url` value and both users' values, and a user's file has that owner, group and
+   global value, the `url` value and the user's value, and the user's file has that owner, group and
    mode 644.
-2. With git removed, `git_pkg_version` set to the oldest version offered installs that version.
-3. The defaults again change nothing, so `present` does not upgrade.
-4. `git_pkg_state=installed` changes nothing.
+2. With git removed (purged on `apt`, which otherwise still reports the old version),
+   `git_pkg_state=installed` installs the newest version offered.
+3. With git removed again, `git_pkg_version` set to the oldest version offered installs that version.
+4. The defaults again change nothing, so `present` does not upgrade.
 5. `git_pkg_state=latest` ends on the newest version offered.
 6. On `dnf` systems, `git_pkg_version` set to the oldest version again moves git down to it.
-7. A `git_pkg_version` that does not exist fails the run.
+7. A `git_pkg_version` that does not exist fails the run, with the package manager naming that version.
 
-Debian 13 offers one git version today, so there cases 2 and 5 cannot tell versions apart; case 7 still
+Debian 13 offers one git version today, so there cases 3 and 5 cannot tell versions apart; case 7 still
 catches a pin that is ignored, and Ubuntu runs the same `apt` tasks with two versions.
 
 In the scratch version all cases pass on the five images. The script failed with each of these put back
 or broken: `iteritems()`, the bare `git_pkg_version` condition, `git=<version>` on EL, an ignored
-version, `latest` treated as `present`, no `flatten`, no `allow_downgrade`.
+version, `installed` skipped, `latest` treated as `present`, no `allow_downgrade`, and a lost container
+in case 7.
 
 ## Rejected alternatives
 
 - Syntax check and lint only: they pass on a role that cannot run.
 - Molecule: a new framework with its own dependencies, for what one short script does.
 - Ubuntu and Debian only: the EL and Fedora part needs little, and dropping it breaks its users.
+- `loop` in place of `with_items`: it needs a `flatten` that keeps nulls to accept the same lists, for no
+  gain.
 - A new option for a home directory outside `/home`: not asked for. `git_users` keeps writing to
   `/home/<username>/.gitconfig`.
 
 ## Risks
 
-- **People on old Ansible or an old system who install from `master`** break at the merge. The README says so,
-  and the last commit before the change stays available by its id.
+- **People on old Ansible or an old system who install from `master`** break at the merge. The README
+  says so, and the last commit before the change stays available by its id.
 - **ansible-core's own notice.** With the newest `cryptography`, Python prints a
   `CryptographyDeprecationWarning` from ansible-core's code. It is not about the role and not in
   Ansible's `[DEPRECATION WARNING]` form, so the checks ignore it.
