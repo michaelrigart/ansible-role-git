@@ -16,7 +16,7 @@ about 50 lines.
   down when an older version is asked for.
 - **CI also applies the role** in containers of five systems, beyond the two checks asked for.
 - **Fedora is tested on 44, not 45.** Fedora 45 has Python 3.15, which ansible-core 2.21 cannot run on.
-- **Four pinned dependencies and five system images,** in CI only.
+- **Five pinned dependencies and five system images,** in CI only.
 - **No tag and no Galaxy release.** The merge reaches everyone who installs from `master`.
 
 ## Mandate
