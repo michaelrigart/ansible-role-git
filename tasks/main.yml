@@ -1,7 +1,8 @@
 ---
-
-- include: package.yml
+- name: Install git
+  ansible.builtin.import_tasks: package.yml
   tags: package
 
-- include: configuration.yml
+- name: Configure git
+  ansible.builtin.import_tasks: configuration.yml
   tags: configuration

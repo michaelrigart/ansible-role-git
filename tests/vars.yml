@@ -1,0 +1,12 @@
+---
+git_config:
+  color:
+    ui: auto
+  url "https://github.com/":
+    insteadOf: "git@github.com:"
+git_users:
+  - username: alice
+    group: alice
+    git_config:
+      user:
+        email: alice@example.org

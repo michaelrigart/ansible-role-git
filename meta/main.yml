@@ -1,24 +1,26 @@
 ---
 galaxy_info:
+  role_name: git
+  namespace: michaelrigart
   author: Michaël Rigart
   description: An ansible role for installing and configuring git.
   company: Netronix.be
   license: GPLv3
-  min_ansible_version: 2.2
+  min_ansible_version: "2.21"
   platforms:
     - name: Ubuntu
       versions:
-        - all
+        - noble
     - name: Debian
       versions:
-        - all
+        - trixie
     - name: EL
       versions:
-        - all
+        - "9"
+        - "10"
     - name: Fedora
       versions:
         - all
-  categories:
+  galaxy_tags:
     - development
 dependencies: []
-
