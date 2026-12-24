@@ -3,7 +3,7 @@
 > **For agentic workers:** the line's own session does these tasks itself, in order (`plan-run`: small and
 > tightly coupled). Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** In progress
+**Status:** Implemented, https://github.com/michaelrigart/ansible-role-git/pull/1
 
 **Goal:** the git role works on current systems with ansible 14.2 / ansible-core 2.21, proven by a
 container test and a workflow on every PR.
@@ -52,7 +52,7 @@ each by hand.
 **Produces:** `tests/apply.sh <image>`: exit 0 and a last line `PASS: <image>`, or exit 1 with
 `FAIL (<image>): <reason>`. `tests/requirements.txt`: the three Python pins. Task 2 uses both.
 
-- [ ] **Step 1: write the test.** `tests/test.yml` is one named play on `all` with `become: true` and the
+- [x] **Step 1: write the test.** `tests/test.yml` is one named play on `all` with `become: true` and the
   role `"{{ playbook_dir }}/.."`, with `# noqa: role-name[path]` on that line. `tests/vars.yml` holds
   `color.ui: auto`, `url "https://github.com/"` with `insteadOf: "git@github.com:"`, and the user `alice`
   (group `alice`) with `user.email: alice@example.org`. `tests/apply.sh`:
@@ -71,23 +71,23 @@ each by hand.
   - in case 7 requires `git=0.0.0-0` or `git-0.0.0-0` in the failed run's output;
   - prints a `FAIL` line for every way it can fail after the container has started, a failed lookup
     included.
-- [ ] **Step 2: see it fail.** Run `tests/apply.sh debian:13` against the unchanged role. Expected: exit 1,
+- [x] **Step 2: see it fail.** Run `tests/apply.sh debian:13` against the unchanged role. Expected: exit 1,
   `FAIL (debian:13): the role failed`, with "The 'ansible.builtin.include' action plugin has been removed".
-- [ ] **Step 3: repair the role** as the spec's Design section says, file by file.
-- [ ] **Step 4: see it pass.** `shellcheck tests/apply.sh` prints nothing. Run `tests/apply.sh` on the five
+- [x] **Step 3: repair the role** as the spec's Design section says, file by file.
+- [x] **Step 4: see it pass.** `shellcheck tests/apply.sh` prints nothing. Run `tests/apply.sh` on the five
   images in parallel. Expected: `PASS` five times.
   Then break a copy of the role outside the repository in four ways, one at a time, on `ubuntu:24.04`:
   `ansible_os_family` in one condition, the version tasks skipped when the state is `latest`, `installed`
   skipped, and `installed` treated as `latest`. Expected: `FAIL` each time, the first for a deprecation
   warning.
-- [ ] **Step 5: syntax and lint.** `ansible-playbook --inventory tests/inventory --syntax-check
+- [x] **Step 5: syntax and lint.** `ansible-playbook --inventory tests/inventory --syntax-check
   tests/test.yml` exits 0 without `DEPRECATION WARNING`, and `ansible-lint --strict` reports 0 failures and
   0 warnings. `rg '^git_pkg_state: present$' defaults/main.yml` finds the new default, which no run can
   tell from the old one.
-- [ ] **Step 6: check the review focus by hand** in one `debian:13` container (1, 3 and 4) and with
+- [x] **Step 6: check the review focus by hand** in one `debian:13` container (1, 3 and 4) and with
   `--list-tasks --tags configuration` (2). Expected: as listed there. For 3 the run fails, with `apt` naming
   `git=2.43`.
-- [ ] **Step 7: commit** as two commits: "Add a test that applies the role in a container", then "Bring the
+- [x] **Step 7: commit** as two commits: "Add a test that applies the role in a container", then "Bring the
   role up to date with ansible-core 2.21".
 
 ### Task 2: the workflow
@@ -96,17 +96,17 @@ each by hand.
 
 **Files:** create `.github/workflows/ci.yml`.
 
-- [ ] **Step 1: write it.** Name `CI`, on `pull_request`, `permissions: contents: read`, and `bash` as the
+- [x] **Step 1: write it.** Name `CI`, on `pull_request`, `permissions: contents: read`, and `bash` as the
   default shell, because only then does GitHub set `pipefail`. Both jobs run on `ubuntu-24.04`, check out
   with `persist-credentials: false`, set up Python 3.13 and install `tests/requirements.txt`.
   - `lint`: the syntax check, with its stdout and stderr (`2>&1`) also in `$RUNNER_TEMP/syntax.log`; the
     step fails when that file holds `DEPRECATION WARNING`. Then `ansible-lint --strict`.
   - `apply`: a matrix over the five images with `fail-fast: false`, running `tests/apply.sh` on the image.
-- [ ] **Step 2: check it.** `ansible-lint --strict` still reports 0 failures (it reads the workflow too). Run
+- [x] **Step 2: check it.** `ansible-lint --strict` still reports 0 failures (it reads the workflow too). Run
   the syntax step's script locally with `bash --noprofile --norc -eo pipefail`, three times: as it is
   (exit 0), with an `ansible-playbook` in front of the real one that also prints a
   `[DEPRECATION WARNING]` line on stderr (exit 1), and with a playbook that does not parse (exit not 0).
-- [ ] **Step 3: commit**, "Check the role on every pull request". The real run is the one on the PR.
+- [x] **Step 3: commit**, "Check the role on every pull request". The real run is the one on the PR.
 
 ### Task 3: the README
 
@@ -114,7 +114,7 @@ each by hand.
 
 **Files:** modify `README.md`.
 
-- [ ] **Step 1: write it.**
+- [x] **Step 1: write it.**
   - Role variables: `git_pkg_state` is `present` (default) or `latest`, and `installed` still means
     `present`; `git_pkg_version` takes `<version>` as the package manager writes it, overrides the state, and
     moves git down to an older version on EL and Fedora but not on Debian and Ubuntu.
@@ -122,9 +122,9 @@ each by hand.
     Fedora 44; Fedora 45 needs a newer Ansible, because of Python 3.15.
   - Tests: how to install `tests/requirements.txt` and run the three checks.
   - Upgrading: the rows of the spec's "Changes a user can notice".
-- [ ] **Step 2: check it.** Every row of that table is in the README, and the commands under Tests run as
+- [x] **Step 2: check it.** Every row of that table is in the README, and the commands under Tests run as
   written.
-- [ ] **Step 3: commit**, "Describe the supported systems and what changed".
+- [x] **Step 3: commit**, "Describe the supported systems and what changed".
 
 ### Finish
 
