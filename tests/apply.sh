@@ -82,6 +82,7 @@ expect "$newest" "${installed[@]}"
 remove_git
 apply --tags package --extra-vars "git_pkg_version=$oldest" --extra-vars git_pkg_state=latest
 expect "$oldest" "${installed[@]}"
+apply_unchanged --tags package --extra-vars "git_pkg_version=$oldest" --extra-vars git_pkg_state=latest
 
 apply_unchanged
 apply_unchanged --extra-vars git_pkg_state=installed
@@ -93,6 +94,9 @@ if [[ $manager == dnf ]]; then
   apply --tags package --extra-vars "git_pkg_version=$oldest"
   expect "$oldest" "${installed[@]}"
 fi
+
+apply --tags configuration --extra-vars '{"git_config": {"color": {"ui": "never"}}}'
+expect never git config --system --get color.ui
 
 if run --tags package --extra-vars git_pkg_version=0.0.0-0; then
   fail "a version that does not exist was accepted"
