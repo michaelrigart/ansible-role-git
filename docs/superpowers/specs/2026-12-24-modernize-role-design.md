@@ -2,7 +2,7 @@
 
 **Status:** In progress
 **Sign-off:** pending
-**Size:** about 210 lines of non-test code (added plus deleted), plus about 80 lines of tests. It rests
+**Size:** about 210 lines of non-test code (added plus deleted), plus about 130 lines of tests. It rests
 on a scratch version of the role that passes the linter and the test script below, and one workflow of
 about 50 lines.
 
@@ -12,7 +12,8 @@ about 50 lines.
   variables and behaviour stay as they are.
 - **Done when.** It installs and configures git on Ubuntu 24.04 and Debian 13, passes the syntax check
   and `ansible-lint` without deprecation warnings, and a GitHub Actions workflow checks this on every PR.
-- **EL 9, EL 10 and Fedora stay supported.** Version pinning there starts to work.
+- **EL 9, EL 10 and Fedora stay supported.** `git_pkg_version` starts to work there, and also moves git
+  down when an older version is asked for.
 - **CI also applies the role** in containers of five systems, beyond the two checks asked for.
 - **Fedora is tested on 44, not 45.** Fedora 45 has Python 3.15, which ansible-core 2.21 cannot run on.
 - **Four pinned dependencies and five system images,** in CI only.
@@ -24,7 +25,7 @@ about 50 lines.
   public variables and behaviour except where Ansible or the system forces a change.
 - **Done when.**
   1. `tests/apply.sh` passes on `ubuntu:24.04`, `debian:13`, `almalinux:9`, `almalinux:10` and
-     `fedora:44`: every case under Tests.
+     `fedora:44`: every case under Tests. Decision 3 holds the one exception.
   2. `ansible-playbook --syntax-check` on `tests/test.yml` and `ansible-lint --strict` exit 0, and
      Ansible prints no `[DEPRECATION WARNING]`. The Python notice under Risks is not one of these.
   3. A GitHub Actions workflow runs 1 and 2 on every pull request and is green on this PR.
@@ -49,8 +50,10 @@ about 50 lines.
      this role, on that one line, with the reason in the PR.
   2. CI behaves differently from the local run: I change the workflow or the test script, never what
      the role does.
-  3. A system image or its package archive is broken on the day: I retry; if it stays broken I leave
-     that system out of the matrix only if it is not Ubuntu 24.04 or Debian 13, and name it in the PR.
+  3. A system image or its package archive is broken for a cause outside the role: I retry. If an EL or
+     Fedora one stays broken I leave it out of the matrix, name it in the PR, and count done-when 1 and
+     3 as met without it. Ubuntu 24.04 and Debian 13 are never left out: the PR then stays red and says
+     why.
   4. GitHub Actions is disabled for the repository: I park the switch for you and open the PR with CI
      marked as not run.
 
@@ -84,10 +87,13 @@ Checked on 2026-12-24 in containers with ansible-core 2.21.7.
     accept an omitted, empty or null version as before.
   - `apt` gets `present` when `git_pkg_state` is `installed`; any other value passes unchanged. `dnf`
     still accepts `installed` itself.
-  - The EL task asks for `git-{{ git_pkg_version }}`.
-- `tasks/configuration.yml`: `ansible.builtin.template`, mode `"0644"`, `loop` over `git_users`.
+  - The EL task asks for `git-{{ git_pkg_version }}` with `allow_downgrade: true`. Without it `dnf`
+    reports success and leaves a newer git in place. `apt` refuses a downgrade with an error, as today.
+- `tasks/configuration.yml`: `ansible.builtin.template`, mode `"0644"`, and `loop` over
+  `git_users | flatten(levels=1)`, because `with_items` also accepted a list of lists.
 - `templates/*.j2`: `items()` in place of `iteritems()`; the rendered files stay the same.
-- `defaults/main.yml`: `git_pkg_state: present`.
+- `defaults/main.yml`: `git_pkg_state: present`. Michael chose this on 2026-12-24; the `apt` translation
+  above would also allow the old default.
 - `meta/main.yml`: `galaxy_tags` in place of `categories`; `min_ansible_version: "2.21"`; platforms
   Ubuntu `noble`, Debian `trixie`, EL `9` and `10`, Fedora `all`; `role_name: git`, the name Galaxy
   already derives, because the linter otherwise takes it from the folder and fails in a worktree.
@@ -105,29 +111,37 @@ changes below.
 
 ## Changes a user can notice
 
-| Change | Forced by |
+| Change | Why |
 |---|---|
-| ansible-core 2.21 is the oldest version tested and named; Ansible 2.2 no longer works | `include:` removed |
-| The default of `git_pkg_state` is `present`; `installed` still works and means the same | `apt` |
-| Systems with a Python older than 3.9 no longer work: EL 8, Debian 10, Ubuntu 20.04 and older | ansible-core 2.21 |
-| `git_pkg_version` works on EL and Fedora, as `<version>` or `<version>-<release>` | it never did |
+| ansible-core 2.21 is the oldest version tested; Ansible 2.2 no longer works | `include:` is gone |
+| The default of `git_pkg_state` is `present`; `installed` still works and means the same | chosen: `apt` dropped the old word |
+| Systems with a Python older than 3.9 no longer work: EL 8, Debian 10, Ubuntu 20.04 and older | ansible-core 2.21 needs 3.9 |
+| `git_pkg_version` works on EL and Fedora, as `<version>` or `<version>-<release>`, up or down | it never worked there |
 | Task names start with a capital letter | `ansible-lint` |
 
 ## Tests
 
 `tests/test.yml` applies the role from the checkout it sits in. `tests/apply.sh <image>` starts a
-container, installs Python, creates a user, and applies the role with `tests/vars.yml` (a global
-section, a `[url "…"]` section, one user). It fails on any `DEPRECATION WARNING`. Cases:
+container, installs Python, creates two users, and applies the role with `tests/vars.yml`: a global
+section, a `[url "…"]` section, one user, and one user in a nested list. It asks the package manager
+which git versions it offers. Every run fails on a `DEPRECATION WARNING`. Cases, in this order:
 
-1. A first run on a system without git succeeds.
-2. A second run changes nothing.
-3. A run with `git_pkg_state=installed` succeeds and changes nothing.
-4. A run with `git_pkg_version` set to the installed version succeeds and changes nothing.
-5. `git config` reads back the global value, the `url` value and the user's value.
-6. The user's file belongs to that user and group, mode 644.
+1. The defaults on a system without git install the newest version offered. `git config` reads back the
+   global value, the `url` value and both users' values, and a user's file has that owner, group and
+   mode 644.
+2. With git removed, `git_pkg_version` set to the oldest version offered installs that version.
+3. The defaults again change nothing, so `present` does not upgrade.
+4. `git_pkg_state=installed` changes nothing.
+5. `git_pkg_state=latest` ends on the newest version offered.
+6. On `dnf` systems, `git_pkg_version` set to the oldest version again moves git down to it.
+7. A `git_pkg_version` that does not exist fails the run.
 
-In the scratch version all six pass on the five images. Putting back `iteritems()`, the bare
-`git_pkg_version` condition or `git=<version>` on EL each makes the script fail.
+Debian 13 offers one git version today, so there cases 2 and 5 cannot tell versions apart; case 7 still
+catches a pin that is ignored, and Ubuntu runs the same `apt` tasks with two versions.
+
+In the scratch version all cases pass on the five images. The script failed with each of these put back
+or broken: `iteritems()`, the bare `git_pkg_version` condition, `git=<version>` on EL, an ignored
+version, `latest` treated as `present`, no `flatten`, no `allow_downgrade`.
 
 ## Rejected alternatives
 
