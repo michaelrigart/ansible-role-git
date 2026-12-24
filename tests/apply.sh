@@ -72,6 +72,7 @@ expect "$newest" "${installed[@]}"
 expect auto git config --system --get color.ui
 expect git@github.com: git config --system --get url.https://github.com/.insteadOf
 expect alice@example.org git config --file /home/alice/.gitconfig --get user.email
+expect "root root 644" stat --format '%U %G %a' /etc/gitconfig
 expect "alice alice 644" stat --format '%U %G %a' /home/alice/.gitconfig
 
 remove_git

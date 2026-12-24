@@ -52,7 +52,7 @@ tests/apply.sh debian:13
 ```
 
 The last command needs Docker. It applies the role in a new container of the given image and checks the
-result. Every pull request runs all of this, on every system listed above.
+result. Every pull request runs these checks, with the last one on every system listed above.
 
 Upgrading from the version for Ansible 2.2
 ------------------------------------------
@@ -64,6 +64,8 @@ Upgrading from the version for Ansible 2.2
 - `git_pkg_version` now works on EL and Fedora, as `<version>` or `<version>-<release>`, and can also move
   git down to an older version.
 - Task names now start with a capital letter, which matters if you use `--start-at-task`.
+
+To stay on the old version, install commit `641cc57f271b020a32b35008bd1c00e2ff0059b7`.
 
 License
 -------
