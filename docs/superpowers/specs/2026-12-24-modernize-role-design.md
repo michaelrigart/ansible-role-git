@@ -132,7 +132,8 @@ Every run fails on a `DEPRECATION WARNING`. Cases, in this order:
 2. With git removed (purged on `apt`, which otherwise still reports the old version),
    `git_pkg_state=installed` installs the newest version offered.
 3. With git removed again, `git_pkg_version` set to the oldest version offered installs that version.
-4. The defaults again change nothing, so `present` does not upgrade.
+4. The defaults again change nothing, and neither does `git_pkg_state=installed` after them, so neither
+   word upgrades git.
 5. `git_pkg_state=latest` ends on the newest version offered.
 6. On `dnf` systems, `git_pkg_version` set to the oldest version again moves git down to it.
 7. A `git_pkg_version` that does not exist fails the run, with the package manager naming that version.
@@ -142,8 +143,8 @@ catches a pin that is ignored, and Ubuntu runs the same `apt` tasks with two ver
 
 In the scratch version all cases pass on the five images. The script failed with each of these put back
 or broken: `iteritems()`, the bare `git_pkg_version` condition, `git=<version>` on EL, an ignored
-version, `installed` skipped, `latest` treated as `present`, no `allow_downgrade`, and a lost container
-in case 7.
+version, `installed` skipped or treated as `latest`, `latest` treated as `present`, no
+`allow_downgrade`, and a lost container in case 7.
 
 ## Rejected alternatives
 
