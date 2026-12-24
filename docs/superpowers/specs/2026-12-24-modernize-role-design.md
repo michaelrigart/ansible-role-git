@@ -1,7 +1,8 @@
 # Bring the git role up to date with current Ansible
 
 **Status:** In progress
-**Sign-off:** pending
+**Sign-off:** Michael, 2026-12-24: "I follow your recommendations", asked to sign this spec as it stands
+after three Codex rounds, the last fix not yet seen by Codex
 **Size:** about 210 lines of non-test code (added plus deleted), plus about 110 lines of tests. It rests
 on a scratch version of the role that passes the linter and the test script below, and one workflow of
 about 50 lines.
