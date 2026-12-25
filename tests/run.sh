@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image=${1:?usage: tests/apply.sh <image>}
+image=${1:?usage: tests/run.sh <image>}
 tests=$(cd "$(dirname "$0")" && pwd)
-container=$(docker run --detach --rm "$image" sleep infinity)
+container=$(docker run --detach --rm --name "ansible-role-git-$$" "$image" sleep infinity)
 trap 'docker rm --force "$container" >/dev/null' EXIT
 
 in_container() { docker exec "$container" "$@"; }
@@ -19,7 +19,7 @@ prepare() { in_container sh -c "$1" || fail "the container could not be prepared
 
 play() {
   ANSIBLE_PIPELINING=true ansible-playbook --inventory "$container," --connection community.docker.docker \
-    --extra-vars ansible_become=false --extra-vars "@$tests/vars.yml" "$@" "$tests/test.yml" 2>&1
+    --extra-vars ansible_become=false --extra-vars "@$tests/vars/main.yml" "$@" "$tests/test.yml" 2>&1
 }
 
 run() {
@@ -46,6 +46,10 @@ expect() {
   actual=$(in_container "$@") || true
   [[ $actual == "$expected" ]] || fail "'$*' gave '$actual', expected '$expected'"
 }
+
+if [[ $image == debian:13 ]]; then
+  (cd "$tests/.." && ansible-lint --strict --offline --config-file /dev/null) || fail "the default lint rules found a problem"
+fi
 
 if in_container sh -c 'command -v apt-get' >/dev/null; then
   manager=apt
