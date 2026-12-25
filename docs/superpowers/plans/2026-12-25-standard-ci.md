@@ -6,12 +6,11 @@
 **Goal:** the git role runs the standard CI on its five systems and is ready to publish from a tag.
 
 **Spec:** step 3 of
-[One standard CI and Galaxy release for the 26 roles](https://github.com/michaelrigart/ansible-role-aliases/blob/feat/standard-ci/docs/superpowers/specs/2026-12-25-standard-ci-design.md),
+[One standard CI and Galaxy release for the 26 roles](https://github.com/michaelrigart/ansible-role-aliases/blob/main/docs/superpowers/specs/2026-12-25-standard-ci-design.md),
 signed in `609a894b6ab9e0be755699931f11b58093425dab` of `michaelrigart/ansible-role-aliases`. It holds the
 design, the contract in `tests/` and the publish job; this plan does not repeat them.
 
-**Status:** Implemented by the pull request from `feat/standard-ci`; "After the tasks" runs on that pull
-request
+**Status:** Implemented on `feat/standard-ci`; the steps under "After the tasks" follow on its pull request
 
 ## What is special here
 
@@ -21,6 +20,9 @@ request
   `community.docker.docker` connection, so no script runs inside it. That stays: AlmaLinux 9 has Python 3.9,
   which can be managed by ansible-core 2.21 but cannot run it.
 - **`ansible==14.7.0`** stays in `tests/requirements.txt`, because that connection comes from it.
+- **The linter runs a second time, in `tests/run.sh`.** The shared `.ansible-lint` sets the `production`
+  profile, which leaves out five default rules that run today: `args`, `complexity`, `event-query`,
+  `loop-var-prefix` and `run-once`. Without that file all default rules run, as before.
 - **`tests/vars.yml` is not a playbook,** so it moves to `tests/vars/main.yml`.
 - **`namespace: michaelrigart`** is already in `meta/main.yml`. Only the README's example changes.
 
@@ -64,9 +66,10 @@ A check that fails prints `FAIL (<image>): <reason>` and exits 1; when Docker ca
 its own error and status stand. Without an image the script prints its usage and fails.
 
 - [x] **Step 1:** Rename, correct the usage line and name the container `ansible-role-git-<process id>`.
+  Before the container starts, run `ansible-lint --strict --offline` with `/dev/null` as its config file.
   Nothing else in the script changes.
-- [x] **Step 2:** `shellcheck` accepts it. The five `role` jobs of the pull request run it on the five
-  images.
+- [x] **Step 2:** `shellcheck` accepts it. With a wrong argument to a module in `tasks` it fails before it
+  starts a container; the same mistake passes `tests/lint.sh`.
 - [x] **Step 3:** With mode `600` expected for `/etc/gitconfig` it exits 1 with a `FAIL` line and leaves no
   container behind (run once on `debian:13`, before the decision above). Restore it. Without an argument:
   usage, non-zero.
@@ -110,7 +113,7 @@ its own error and status stand. Without an image the script prints its usage and
 | Today | Where it runs now |
 |---|---|
 | Syntax check of `tests/test.yml` | `tests/lint.sh`, every playbook in `tests/` |
-| `ansible-lint --strict` | `tests/lint.sh`, still strict, now with the `production` profile, offline |
+| `ansible-lint --strict`, all default rules | `tests/run.sh`, the same rules, offline; `tests/lint.sh` also requires the `production` profile |
 | No deprecation warning in the syntax check | `tests/lint.sh`, in the linter's output too |
 | `tests/apply.sh` on `ubuntu:24.04`, `debian:13`, `almalinux:9`, `almalinux:10` and `fedora:44` | `tests/run.sh`, the same cases on the same five images |
 | No deprecation warning while the role runs | `tests/run.sh`, unchanged |
