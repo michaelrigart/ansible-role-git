@@ -38,7 +38,7 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-     - { role: MichaelRigart.git, become: true }
+     - { role: michaelrigart.git, become: true }
 ```
 
 Tests
@@ -46,13 +46,13 @@ Tests
 
 ```shell
 pip install -r tests/requirements.txt
-ansible-playbook -i tests/inventory --syntax-check tests/test.yml
-ansible-lint --strict
-tests/apply.sh debian:13
+tests/lint.sh
+tests/run.sh debian:13
 ```
 
 The last command needs Docker. It applies the role in a new container of the given image and checks the
-result. Every pull request runs these checks, with the last one on every system listed above.
+result. These checks run on every pull request, on `main` and on version tags, with the last one on every
+system listed above.
 
 Upgrading from the version for Ansible 2.2
 ------------------------------------------
