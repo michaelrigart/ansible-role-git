@@ -51,7 +51,8 @@ tests/run.sh debian:13
 ```
 
 The last command needs Docker. It applies the role in a new container of the given image and checks the
-result. These checks run on every pull request, on `main` and on version tags, with the last one on every
+result. For `debian:13` it first runs `ansible-lint` with all default rules, because `.ansible-lint` leaves
+some out. These checks run on every pull request, on `main` and on version tags, with the last one on every
 system listed above.
 
 Upgrading from the version for Ansible 2.2

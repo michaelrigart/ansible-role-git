@@ -3,7 +3,6 @@ set -euo pipefail
 
 image=${1:?usage: tests/run.sh <image>}
 tests=$(cd "$(dirname "$0")" && pwd)
-(cd "$tests/.." && ansible-lint --strict --offline --config-file /dev/null)
 container=$(docker run --detach --rm --name "ansible-role-git-$$" "$image" sleep infinity)
 trap 'docker rm --force "$container" >/dev/null' EXIT
 
@@ -47,6 +46,10 @@ expect() {
   actual=$(in_container "$@") || true
   [[ $actual == "$expected" ]] || fail "'$*' gave '$actual', expected '$expected'"
 }
+
+if [[ $image == debian:13 ]]; then
+  (cd "$tests/.." && ansible-lint --strict --offline --config-file /dev/null) || fail "the default lint rules found a problem"
+fi
 
 if in_container sh -c 'command -v apt-get' >/dev/null; then
   manager=apt
