@@ -10,7 +10,8 @@
 signed in `609a894b6ab9e0be755699931f11b58093425dab` of `michaelrigart/ansible-role-aliases`. It holds the
 design, the contract in `tests/` and the publish job; this plan does not repeat them.
 
-**Status:** Implemented by the pull request from `feat/standard-ci`; "After the tasks" runs on that pull request
+**Status:** Implemented by the pull request from `feat/standard-ci`; "After the tasks" runs on that pull
+request
 
 ## What is special here
 
@@ -30,7 +31,8 @@ design, the contract in `tests/` and the publish job; this plan does not repeat 
 - Pins, exactly: `ansible==14.7.0`, `ansible-core==2.21.7`, `ansible-lint==26.11.1`,
   `cryptography==50.0.2`.
 - `tasks`, `templates`, `defaults` and the cases of today's `tests/apply.sh` do not change.
-- One test container at a time, with `git` in its name. No tag is pushed.
+- The role's tests run in GitHub's CI on the pull request, not locally: Michael's decision during the
+  build. Local checks need no container. No tag is pushed.
 
 ## Review focus
 
@@ -63,9 +65,11 @@ its own error and status stand. Without an image the script prints its usage and
 
 - [x] **Step 1:** Rename, correct the usage line and name the container `ansible-role-git-<process id>`.
   Nothing else in the script changes.
-- [x] **Step 2:** It passes on the five images, one after the other.
+- [x] **Step 2:** `shellcheck` accepts it. The five `role` jobs of the pull request run it on the five
+  images.
 - [x] **Step 3:** With mode `600` expected for `/etc/gitconfig` it exits 1 with a `FAIL` line and leaves no
-  container behind. Restore it. Without an argument: usage, non-zero.
+  container behind (run once on `debian:13`, before the decision above). Restore it. Without an argument:
+  usage, non-zero.
 - [x] **Step 4:** Commit: `Give the role's tests the standard name`
 
 ## Task 3: The workflow
@@ -94,8 +98,8 @@ its own error and status stand. Without an image the script prints its usage and
 
 ## After the tasks
 
-- [ ] The copied files still equal those of aliases; the full suite and the linter pass on the last commit;
-  a cold review of the whole branch and Codex's pre-merge review approve it.
+- [ ] The copied files still equal those of aliases; `tests/lint.sh` passes on the last commit; a cold
+  review of the whole branch and Codex's pre-merge review approve it.
 - [ ] The PR carries the table below and a link to the spec. `lint`, the five `role` jobs and `ci` are
   green, and `publish` is skipped.
 - [ ] The PR is on hold until the `publish` job of `v1.0.0` in aliases is green and the copied files equal
