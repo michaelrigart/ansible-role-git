@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image=${1:?usage: tests/apply.sh <image>}
+image=${1:?usage: tests/run.sh <image>}
 tests=$(cd "$(dirname "$0")" && pwd)
-container=$(docker run --detach --rm "$image" sleep infinity)
+container=$(docker run --detach --rm --name "ansible-role-git-$$" "$image" sleep infinity)
 trap 'docker rm --force "$container" >/dev/null' EXIT
 
 in_container() { docker exec "$container" "$@"; }
