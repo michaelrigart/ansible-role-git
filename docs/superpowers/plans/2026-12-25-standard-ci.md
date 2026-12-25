@@ -10,7 +10,7 @@
 signed in `609a894b6ab9e0be755699931f11b58093425dab` of `michaelrigart/ansible-role-aliases`. It holds the
 design, the contract in `tests/` and the publish job; this plan does not repeat them.
 
-**Status:** In progress
+**Status:** Implemented by the pull request from `feat/standard-ci`; "After the tasks" runs on that pull request
 
 ## What is special here
 
@@ -45,11 +45,11 @@ design, the contract in `tests/` and the publish job; this plan does not repeat 
 **Files:** create `tests/lint.sh`, `.ansible-lint`; modify `tests/requirements.txt`; move `tests/vars.yml`
 to `tests/vars/main.yml`; modify its path in `tests/apply.sh`
 
-- [ ] **Step 1:** Copy `tests/lint.sh` (executable) and `.ansible-lint`, and set the four pins. With
+- [x] **Step 1:** Copy `tests/lint.sh` (executable) and `.ansible-lint`, and set the four pins. With
   `tests/vars.yml` still in place `tests/lint.sh` fails on it.
-- [ ] **Step 2:** Move the variables. `tests/lint.sh` exits 0 and reports the `production` profile.
-- [ ] **Step 3:** With a second playbook that has `host:` for `hosts:`, `tests/lint.sh` fails. Remove it.
-- [ ] **Step 4:** Commit: `Lint every test playbook with the shared settings`
+- [x] **Step 2:** Move the variables. `tests/lint.sh` exits 0 and reports the `production` profile.
+- [x] **Step 3:** With a second playbook that has `host:` for `hosts:`, `tests/lint.sh` fails. Remove it.
+- [x] **Step 4:** Commit: `Lint every test playbook with the shared settings`
 
 ## Task 2: One entry point for the tests
 
@@ -61,12 +61,12 @@ to `tests/vars/main.yml`; modify its path in `tests/apply.sh`
 A check that fails prints `FAIL (<image>): <reason>` and exits 1; when Docker cannot start the container,
 its own error and status stand. Without an image the script prints its usage and fails.
 
-- [ ] **Step 1:** Rename, correct the usage line and name the container `ansible-role-git-<process id>`.
+- [x] **Step 1:** Rename, correct the usage line and name the container `ansible-role-git-<process id>`.
   Nothing else in the script changes.
-- [ ] **Step 2:** It passes on the five images, one after the other.
-- [ ] **Step 3:** With mode `600` expected for `/etc/gitconfig` it exits 1 with a `FAIL` line and leaves no
+- [x] **Step 2:** It passes on the five images, one after the other.
+- [x] **Step 3:** With mode `600` expected for `/etc/gitconfig` it exits 1 with a `FAIL` line and leaves no
   container behind. Restore it. Without an argument: usage, non-zero.
-- [ ] **Step 4:** Commit: `Give the role's tests the standard name`
+- [x] **Step 4:** Commit: `Give the role's tests the standard name`
 
 ## Task 3: The workflow
 
@@ -74,10 +74,10 @@ its own error and status stand. Without an image the script prints its usage and
 
 **Files:** modify `.github/workflows/ci.yml`
 
-- [ ] **Step 1:** Copy the file and add the three images. `diff` against the file of aliases shows those
+- [x] **Step 1:** Copy the file and add the three images. `diff` against the file of aliases shows those
   three lines and nothing else, and every image of the old workflow is in the list.
-- [ ] **Step 2:** `tests/lint.sh` passes.
-- [ ] **Step 3:** Commit: `Run the standard CI and publish from a version tag`
+- [x] **Step 2:** `tests/lint.sh` passes.
+- [x] **Step 3:** Commit: `Run the standard CI and publish from a version tag`
 
 ## Task 4: README
 
@@ -85,12 +85,12 @@ its own error and status stand. Without an image the script prints its usage and
 
 **Files:** modify `README.md`
 
-- [ ] **Step 1:** Use `michaelrigart.git` in the example. The Tests section names `tests/lint.sh` and
+- [x] **Step 1:** Use `michaelrigart.git` in the example. The Tests section names `tests/lint.sh` and
   `tests/run.sh debian:13`, and says that the checks run on pull requests, on `main` and on version tags.
-- [ ] **Step 2:** `MichaelRigart.` appears nowhere in `README.md`, `meta` or `tests`, and `apply.sh`
+- [x] **Step 2:** `MichaelRigart.` appears nowhere in `README.md`, `meta` or `tests`, and `apply.sh`
   nowhere outside `docs`. Galaxy's importer 0.4.45, in scratch, loads the role as `git` in the namespace
   `michaelrigart` without an error.
-- [ ] **Step 3:** Commit: `Describe the standard checks in the README`
+- [x] **Step 3:** Commit: `Describe the standard checks in the README`
 
 ## After the tasks
 
