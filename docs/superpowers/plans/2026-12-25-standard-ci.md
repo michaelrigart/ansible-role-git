@@ -57,8 +57,9 @@ to `tests/vars/main.yml`; modify its path in `tests/apply.sh`
 
 **Files:** rename `tests/apply.sh` to `tests/run.sh` with `git mv`
 
-**Interfaces:** `tests/run.sh <image>`, run on the host: last line `PASS: <image>` and exit 0, or
-`FAIL (<image>): <reason>` and exit 1. Without an image it prints its usage and fails.
+**Interfaces:** `tests/run.sh <image>`, run on the host: last line `PASS: <image>` and exit 0, or non-zero.
+A check that fails prints `FAIL (<image>): <reason>` and exits 1; when Docker cannot start the container,
+its own error and status stand. Without an image the script prints its usage and fails.
 
 - [ ] **Step 1:** Rename, correct the usage line and name the container `ansible-role-git-<process id>`.
   Nothing else in the script changes.
