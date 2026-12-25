@@ -19,7 +19,7 @@ prepare() { in_container sh -c "$1" || fail "the container could not be prepared
 
 play() {
   ANSIBLE_PIPELINING=true ansible-playbook --inventory "$container," --connection community.docker.docker \
-    --extra-vars ansible_become=false --extra-vars "@$tests/vars.yml" "$@" "$tests/test.yml" 2>&1
+    --extra-vars ansible_become=false --extra-vars "@$tests/vars/main.yml" "$@" "$tests/test.yml" 2>&1
 }
 
 run() {
